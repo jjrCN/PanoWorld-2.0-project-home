@@ -13,14 +13,16 @@
 <meta property="og:url" content="https://jjrcn.github.io/PanoWorld-2.0-project-home/">
 <meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="explore.css">
+<script src="site.js?v=2" defer></script>
+<script src="explore.js" defer></script>
 </head>
 <body id="top">
 <header id="head"><div class="bar shell">
 <a class="brand" href="#top"><img src="mark.svg" alt="" width="34" height="34">PanoWorld <b>2.0</b></a>
 <button id="menu" aria-controls="links" aria-expanded="false" aria-label="Menu"><i></i><i></i></button>
 <nav id="links" aria-label="Main navigation">
-<a href="#film">Film</a><a href="#asset">3D asset</a><a href="#tour">Panoramas</a><a href="#method">Method</a><a href="#results">Results</a>
+<a href="#film">Film</a><a href="#asset">3D asset</a><a href="#reconstruction">Reconstruction</a><a href="#tour">Panoramas</a><a href="#method">Method</a><a href="#results">Results</a>
 <a class="ext" href="https://github.com/jjrCN/PanoWorld-2.0">GitHub ↗</a>
 </nav></div></header>
 <main>
@@ -64,8 +66,42 @@
 </div>
 <div class="playbar"><button id="spinToggle" aria-label="Play rotation">Play</button><input aria-label="Orbit angle" type="range" id="angle" min="0" max="59" value="4"><output id="deg" for="angle">24°</output></div>
 </div></section>
+<section id="reconstruction"><div class="shell">
+<p class="eyebrow">Interactive reconstruction &nbsp; / &nbsp; 02</p>
+<div class="split"><h2>Explore a home<br>from every angle.</h2><p>Choose a home and orbit the reconstruction. Switch views to see how the furniture and walls fit together, or compare two methods with the same camera.</p></div>
+<div id="lab">
+<div class="toolbelt">
+<div id="modes" role="group" aria-label="Representation">
+<button data-view="gs" aria-pressed="true">3DGS</button><button data-view="points">Point cloud</button><button data-view="structure">Scene structure</button><button data-view="white">White model</button>
+</div>
+<div class="pair">
+<button id="compare" aria-pressed="false"><svg width="18" height="16" viewBox="0 0 18 16" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><rect x="1" y="2" width="16" height="12" rx="2"/><path d="M9 2v12"/></svg>Compare</button>
+<select id="other" aria-label="Comparison method" hidden></select>
+</div>
+</div>
+<div class="stage">
+<canvas id="model" tabindex="0" aria-label="Reconstruction. Arrow keys to orbit, plus and minus to zoom, Home to reset."></canvas>
+<div id="labels" hidden><b>PanoWorld 2.0</b><b></b></div>
+<div id="status" role="status">Loading home…</div>
+<div id="legend"></div>
+</div>
+<div class="toolbelt lower">
+<div id="homes" role="group" aria-label="Choose a home"><button aria-pressed="true">Home 01</button><button>Home 02</button><button>Home 03</button></div>
+<div id="actions">
+<label hidden>Point size <input type="range" aria-label="Point size" min="0.5" max="2.8" step=".1" value="1"></label>
+<button id="plan">Top view</button><button id="spin">Pause</button><button id="resetHome">Reset view</button>
+<button id="expand" aria-label="Full screen" title="Full screen"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M1 7V1H7M11 1H17V7M17 11V17H11M7 17H1V11"/></svg></button>
+</div>
+</div>
+</div>
+<div class="notes"><span>Drag to orbit &nbsp; · &nbsp; Scroll or pinch to zoom &nbsp; · &nbsp; Right-drag to pan</span><span id="modeInfo"></span></div>
+<details><summary>About these previews</summary>
+<p>These three evaluation scenes use compact, ceiling-cut previews for the web. The Gaussian view blends depth-sorted splats with view-independent color and opacity. For consistent browser performance, the largest projected standard deviation is limited to 10 cm in scene units or 8 display pixels, whichever is smaller. Point clouds show their centers. Both views use the same cut height and voxel compression procedure across methods, with a sample budget per home. These previews illustrate the geometry and are not used to calculate paper metrics. The white model is a simplified mesh assembled from predicted structure.</p>
+<p>Structure comparisons show each method’s predictions on the same muted PanoWorld point cloud. NadirFloorNet, RoomFormer and PolyRoom show room footprints. V-DETR shows objects. SpatialLM shows architecture and objects. Only the corresponding categories are shown on the left.</p>
+</details>
+</div></section>
 <section id="tour"><div class="shell">
-<p class="eyebrow">Interactive panoramas &nbsp; / &nbsp; 02</p>
+<p class="eyebrow">Interactive panoramas &nbsp; / &nbsp; 03</p>
 <div class="split"><h2>Eight takes on<br>the same room.</h2><p>Look around the living room, then change the style without moving the camera. These generated 360° panoramas share a viewpoint and a geometry guide. Each belongs to a separate whole-house sequence.</p></div>
 <div id="viewer"><canvas id="pano" aria-label="Living room panorama. Use arrow keys to look around." tabindex="0"></canvas>
 <div class="hud"><span id="styleName" aria-live="polite">Mid-century</span><button id="reset">Reset view ↺</button></div>
@@ -92,6 +128,6 @@
 <p class="limit"><strong>Where errors accumulate.</strong> Small objects remain difficult to locate precisely. In a separate test on ten homes, repeated generation and reconstruction gradually changed the geometry. Building elements and major furnishings drifted faster than room outlines.</p>
 </div></section>
 </main>
-<footer class="dark"><div class="shell"><div class="row"><div><p class="eyebrow">PanoWorld 2.0</p><h3>Closing the Loop for Whole-House<br> Reconstruction and Generation</h3></div><div class="footlinks"><a href="https://github.com/jjrCN/PanoWorld-2.0">GitHub ↗</a><span>arXiv forthcoming</span></div></div>
+<footer class="dark"><div class="shell"><div class="row"><div><p class="eyebrow">PanoWorld 2.0</p><h3>Closing the Loop for Whole-House<br> Reconstruction and Generation</h3></div><div class="footlinks"><a href="https://jjrcn.github.io/PanoWorld-project-home/">PanoWorld ↗</a><a href="https://github.com/jjrCN/PanoWorld-2.0">GitHub ↗</a><span>arXiv forthcoming</span></div></div>
 <div class="row base"><div class="ke"><img src="ke.png" width="22" height="22" alt="">KE Holdings Inc.</div><a href="#top">Back to top ↑</a></div></div></footer>
 </body></html>

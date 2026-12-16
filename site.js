@@ -125,19 +125,16 @@ function tour(){
 const tourLoad=new IntersectionObserver(([e])=>{if(e.isIntersecting){tourLoad.disconnect();tour()}},{rootMargin:"450px"});
 tourLoad.observe($("#viewer"));
 // A decorative sphere of samples from the generated panorama. No depth is inferred.
-function cloud(image){
+async function cloud(){
  const hero=$("#hero"),el=$("#dust"),gl=el.getContext("webgl",{alpha:true,antialias:false});
  if(!gl)return;
- const data=[],map=document.createElement("canvas"),ctx=map.getContext("2d");
- map.width=1440;map.height=720;ctx.drawImage(image,0,0,1440,720);
- const px=ctx.getImageData(0,0,1440,720).data;
- let seed=22;const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
- const lum=(x,y)=>px[4*(1440*y+(x+1440)%1440)+1]/255;
- for(let k=0;k<(innerWidth<750?69000:150000);k++){
-  const x=Math.floor(random()*760)-308,y=60+Math.floor(random()*600),v=lum(x,y);
-  const edge=Math.min(1,3.8*(Math.abs(lum(x+3,y)-lum(x-3,y))+Math.abs(lum(x,y-3)-lum(x,y+3))));
-  if(random()>.115+.38*v*v+.84*edge)continue;
-  data.push((x-144)*Math.PI/720,(360-y)*Math.PI/720,Math.min(1,.55*v+.78*edge),random())
+ const response=await fetch("homes/0-hero.bin");
+ if(!response.ok)return;
+ const xyz=new Int16Array(await response.arrayBuffer());
+ const n=Math.min(xyz.length/3,innerWidth<750?33000:57000),data=new Float32Array(n*4);
+ for(let k=0;k<n;k++){
+  for(let j=0;j<3;j++)data[4*k+j]=xyz[3*k+j]/1000;
+  data[4*k+3]=((k*16807)%65537)/65537
  }
  const pr=program(gl,`
  attribute vec4 a;
@@ -145,28 +142,29 @@ function cloud(image){
  uniform vec3 pointer;
  varying vec4 tint;
  void main(){
-  float tm=params.x,ar=params.y,r=a.w,phase=r*61.9;
-  float yaw=a.x+.082*sin(tm*.22)-pointer.x*.06;
-  float pitch=a.y+.07+.022*sin(tm*.34)-pointer.y*.04;
-  float noise=sin(phase+tm*.6);
-  float scatter=.004+.10*pow(r,7.);
-  vec3 dir=vec3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));
-  vec2 p=dir.xy/max(dir.z,.12)/vec2(ar,1.)*1.22;
-  p+=scatter*vec2(noise,cos(phase+tm*.47));
-  vec2 from=(p-pointer.xy)*vec2(ar,1.);
-  float dist=length(from);
-  float field=pointer.z*exp(-dist*dist*8.);
-  p+=field*(from*.54+vec2(-from.y,from.x)*.37)/vec2(ar,1.);
-  float rim=smoothstep(.23,1.13,length(p*vec2(1.26,.92)));
-  float reveal=.74+.26*cos(yaw*6.-tm*.64);
-  float opacity=(.18+a.z)*(.09+rim*1.2)*reveal;
-  opacity+=.78*field;
-  if(dir.z<.03)opacity=0.;
-  vec3 col=mix(vec3(.26,.69,1.),vec3(.65,.63,1.),smoothstep(-1.,.02,p.x+.18*noise));
-  col=mix(col,vec3(1.,.47,.32),smoothstep(-.38,.8,p.x+.14*sin(a.y*5.)+r*.22));
-  col=mix(col,vec3(1.,.93,.77),smoothstep(.75,1.,r)*.84);
-  tint=vec4(col,opacity);
-  gl_PointSize=params.z*(1.25+1.5*a.z+4.5*pow(r,21.)+.9*field);
+  float t=params.x,ar=params.y,r=a.w;
+  vec2 metric=vec2(ar,1.);
+  float join=smoothstep(.15+r*.9,3.55+r*1.05,t);
+  float angle=-.26+.065*t-.095*pointer.x;
+  float pitch=.72+.08*sin(t*.19)+.06*pointer.y;
+  vec2 dir=vec2(cos(angle),sin(angle));
+  vec2 home=vec2(dot(a.xy,dir),dot(a.xy,vec2(-dir.y,dir.x))*sin(pitch)+a.z*cos(pitch));
+  home*=min(.154*ar,.196)/metric;
+  float seed=fract(sin(dot(a.xy,vec2(1.39,8.14)))*4127.31);
+  float phi=seed*6.283+t*.13;
+  vec2 scatter=vec2(cos(phi),sin(phi))*sqrt(r)*1.46;
+  vec2 p=mix(scatter,home,join);
+  p+=vec2(-scatter.y,scatter.x)*join*(1.-join);
+  vec2 d=(p-pointer.xy)*metric;
+  float field=pointer.z*exp(-dot(d,d)*10.);
+  p+=(d*.50+vec2(-d.y,d.x)*.30)*field/metric;
+  float rim=smoothstep(.28,.88,length(p*vec2(1.30,1.05)));
+  float light=.60+.4*smoothstep(-1.,.76,a.z);
+  vec3 col=mix(vec3(.19,.69,1.),vec3(.67,.56,1.),smoothstep(-1.,.12,p.x+.10*seed));
+  col=mix(col,vec3(1.,.48,.32),smoothstep(-.20,.82,p.x+.16*seed));
+  col=mix(col,vec3(1.,.89,.7),.7*smoothstep(.9,1.,seed));
+  tint=vec4(col,light*(.029+.74*rim)*(1.+.72*field));
+  gl_PointSize=params.z*(1.55+1.2*seed+2.6*pow(r,32.)+field);
   gl_Position=vec4(p,0.,1.);
  }`,`
  precision mediump float;varying vec4 tint;
@@ -175,13 +173,13 @@ function cloud(image){
  const u=gl.getUniformLocation(pr,"params"),p=gl.getUniformLocation(pr,"pointer");
  let x=0,y=0,a=0,tx=0,ty=0,ta=0,run=false,id,last=0,t=0;
  function paint(){
- gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(u,t,el.width/el.height,el.width/el.clientWidth,0);
+ gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform4f(u,motion.matches?7:t,el.width/el.height,el.width/el.clientWidth,0);
  gl.uniform3f(p,x,y,a);gl.drawArrays(gl.POINTS,0,data.length/4)
  }
  function step(now){
   if(!run||motion.matches||document.hidden)return;
   id=requestAnimationFrame(step);
-  if(now-last<30)return;
+  if(now-last<15)return;
   t+=Math.min(.06,(now-last)/1000);last=now;
   x+=(tx-x)*.105;y+=(ty-y)*.105;a+=(ta-a)*.12;paint()
  }
@@ -196,4 +194,4 @@ function cloud(image){
  hero.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")leave()});
  hero.classList.add("lit")
 }
-const scene=new Image();scene.onload=()=>cloud(scene);scene.src="living-8.webp";
+cloud().catch(console.warn);
